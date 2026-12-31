@@ -7,7 +7,7 @@ lang: nb
 
 website:
   title: "Anders Norhagen Wik"
-  description: "Kursnotater i programmering."
+  description: "Kursnotater i matematikk og programmering."
   site-url: "https://mattebok.no"
   favicon: favicon.svg
   open-graph: true
