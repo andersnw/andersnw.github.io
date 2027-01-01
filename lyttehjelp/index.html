@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyttehjelp prototype</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#17150c,#f6f2e2);--sun:light-dark(#ffd21f,#3b3208);--line:light-dark(#d9d5c4,#454030);--hot:light-dark(#b3261e,#ff9c8f);--btn:light-dark(#17150c,#ffd21f);--btnink:light-dark(#fff,#17150c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+section,header{padding:28px max(18px,calc(50vw - 330px))}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}h2{font-size:22px;margin:0 0 10px}p{margin:0 0 12px}
+button,select{font:inherit;min-height:48px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:inherit;padding:8px 16px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{background:var(--sun);text-align:center}
+header p{max-width:46ch;margin-inline:auto}
+.chk{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left;min-height:48px}
+.chk input{width:26px;height:26px;flex:none;accent-color:var(--ink)}
+#go{--l:0;width:210px;height:210px;border-radius:50%;border:0;background:var(--btn);color:var(--btnink);font-size:26px;margin:34px auto 30px;display:block;box-shadow:0 0 0 calc(var(--l)*26px) color-mix(in srgb,var(--btn) 25%,transparent);transition:box-shadow .08s}
+#msg{min-height:3em;font-weight:600;margin:0 auto}#msg.bad{color:var(--hot)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 0}
+.row input{grid-column:1/-1;width:100%;height:44px;accent-color:var(--btn)}
+.row small{grid-column:1/-1}small{font-size:15px;opacity:.8}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pre [aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+section+section{border-top:1px solid var(--line)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:16px 0 0}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#res{font-size:44px;font-weight:700;line-height:1.1;margin:18px 0 4px}
+ul,ol{padding-left:22px;margin:0}li{margin-bottom:6px}
+label.b{display:block;font-weight:600;margin-bottom:6px}select{width:100%;background:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+<h1>Lyttehjelp</h1>
+<p>Mobilens mikrofon sender lyden til hodetelefonene. Legg mobilen nær den som snakker.</p>
+<button id="go" aria-pressed="false">Start</button>
+<label class="chk"><input type="checkbox" id="ok"><span>Hodetelefonene er koblet til, og volumet på mobilen er lavt</span></label>
+<p id="msg" role="status">Huk av over for å starte.</p>
+</header>
+
+<section>
+<h2>Lyd</h2>
+<div class="pre" id="pre"></div>
+<div class="row"><label for="gain">Forsterkning</label><output id="gainO"></output><input type="range" id="gain" min="0" max="30" step="1"></div>
+<div class="row"><label for="clear">Tydeligere tale</label><output id="clearO"></output><input type="range" id="clear" min="0" max="18" step="1"><small>Løfter de lyse lydene der konsonantene ligger.</small></div>
+<div class="row"><label for="low">Demp dype lyder under</label><output id="lowO"></output><input type="range" id="low" min="60" max="500" step="20"><small>Mindre brum fra vifter, trafikk og bord.</small></div>
+<div class="row"><label for="max">Høyeste lydnivå</label><output id="maxO"></output><input type="range" id="max" min="10" max="100" step="5"><small>Lyden fra appen går aldri over dette. Volumet på mobil og hodetelefoner kommer i tillegg.</small></div>
+<label class="chk" style="justify-content:start"><input type="checkbox" id="ns"><span>Støydemping i mobilen (kan gi mer forsinkelse)</span></label>
+</section>
+
+<section>
+<h2>Mål forsinkelsen</h2>
+<p>Hold en av hodetelefonputene tett mot mikrofonen på mobilen, i et stille rom. Ikke ha dem på hodet. Du hører tre korte lyder.</p>
+<button id="meas">Mål nå</button>
+<div id="res" aria-live="polite"></div>
+<p id="resT"></p>
+</section>
+
+<section>
+<h2>Mikrofon</h2>
+<label class="b" for="mic">Mikrofon i bruk</label>
+<select id="mic"><option value="">Velges når du starter</option></select>
+<dl><dt>Lydkvalitet</dt><dd id="iQ">–</dd><dt>Forsinkelse oppgitt av nettleseren</dt><dd id="iL">–</dd></dl>
+</section>
+
+<section>
+<h2>Før du bruker den</h2>
+<ul>
+<li>Dette er en prototype for testing. Den er ikke et høreapparat.</li>
+<li>Skru volumet sakte opp. Stopp hvis lyden er ubehagelig.</li>
+<li>Ha skjermen på. Mikrofonen stopper ofte når mobilen låses.</li>
+<li>Lyden behandles på mobilen. Appen lagrer og sender ingen opptak.</li>
+<li>Væske fra øret, smerter, svimmelhet eller plutselig hørselstap må undersøkes av helsepersonell.</li>
+</ul>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i), db=x=>10**(x/20);
+const PRE={Samtale:{clear:8,low:160},Klasserom:{clear:12,low:240},TV:{clear:5,low:100},Nøytral:{clear:0,low:60}};
+const S={gain:6,clear:8,low:160,max:40,ns:false};
+try{const o=JSON.parse(localStorage.lyttehjelp||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k]}catch{}
+S.gain=Math.min(S.gain,12);            // starter aldri med høy forsterkning
+const save=()=>{try{localStorage.lyttehjelp=JSON.stringify(S)}catch{}};
+let ctx,stream,N,lock,raf,busy=false,micId='';
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
+
+/* Signalkjede: høypass > taleløft > kompressor > forsterkning > myk begrenser med fast tak */
+function chain(c,s){
+  const hp=c.createBiquadFilter(),pk=c.createBiquadFilter(),sh=c.createBiquadFilter(),co=c.createDynamicsCompressor(),
+        g=c.createGain(),pre=c.createGain(),ws=c.createWaveShaper(),post=c.createGain();
+  hp.type='highpass';pk.type='peaking';pk.frequency.value=2500;pk.Q.value=.7;sh.type='highshelf';sh.frequency.value=3500;
+  co.threshold.value=-30;co.knee.value=12;co.ratio.value=2.5;co.attack.value=.005;co.release.value=.15;
+  ws.curve=Float32Array.from({length:4097},(_,i)=>Math.tanh(3*(i/2048-1)));
+  [hp,pk,sh,co,g,pre,ws,post].reduce((a,b)=>(a.connect(b),b));
+  const n={in:hp,out:post,hp,pk,sh,g,pre,post};setChain(n,s,0);return n;
+}
+const TRIM=-8.6;                       // motvirker innebygd makeup-gain i kompressoren
+function setChain(n,s,tc=.03){
+  const t=n.hp.context.currentTime,p=(a,v)=>tc?a.setTargetAtTime(v,t,tc):a.value=v,c=s.max/100;
+  p(n.hp.frequency,s.low);p(n.pk.gain,s.clear*.6);p(n.sh.gain,s.clear*.6);p(n.g.gain,db(s.gain+TRIM));
+  // Rekkefølgen holder taket også mens verdiene endres
+  p(n.pre.gain,1/(3*c));p(n.post.gain,c);
+}
+
+function ui(){
+  for(const k of['gain','clear','low','max'])$(k).value=S[k];
+  $('ns').checked=S.ns;
+  $('gainO').value='+'+S.gain+' dB';$('clearO').value='+'+S.clear+' dB';$('lowO').value=S.low+' Hz';$('maxO').value=S.max+' %';
+  for(const b of $('pre').children)b.setAttribute('aria-pressed',Object.entries(PRE[b.textContent]).every(([k,v])=>S[k]===v));
+}
+$('pre').innerHTML=Object.keys(PRE).map(k=>`<button>${k}</button>`).join('');
+const changed=()=>{ui();save();if(N)setChain(N,S)};
+$('pre').onclick=e=>{const p=PRE[e.target.textContent];if(p&&e.target!==$('pre')){Object.assign(S,p);changed()}};
+for(const k of['gain','clear','low','max'])$(k).oninput=e=>{S[k]=+e.target.value;changed()};
+$('ns').onchange=async e=>{S.ns=e.target.checked;save();if(N){await stop();start()}};
+ui();
+
+const BT=/bluetooth|hands-?free|headset|airpods|shokz|openrun|bonesoundz|buds/i;
+const errText=e=>({NotAllowedError:'Appen fikk ikke bruke mikrofonen. Gi tillatelse i nettleseren, og prøv igjen.',NotFoundError:'Fant ingen mikrofon.',NotReadableError:'Mikrofonen er opptatt i en annen app.'}[e.name]||'Kunne ikke starte: '+e.message);
+async function openMic(ns){
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('siden må åpnes med https for å bruke mikrofonen.');
+  const get=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:ns,channelCount:1,latency:0,...(id?{deviceId:{exact:id}}:{})}});
+  let s;
+  try{s=await get(micId)}catch(e){if(!micId||e.name==='NotAllowedError')throw e;micId='';s=await get()}
+  const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  if(!micId&&BT.test(s.getAudioTracks()[0].label)){   // unngå mikrofonen i hodetelefonene
+    const alt=list.find(d=>d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications'&&!BT.test(d.label));
+    if(alt){s.getTracks().forEach(t=>t.stop());s=await get(alt.deviceId)}
+  }
+  const t=s.getAudioTracks()[0],cur=t.getSettings().deviceId;
+  $('mic').replaceChildren(...list.map((d,i)=>new Option(d.label||'Mikrofon '+(i+1),d.deviceId,false,d.deviceId===cur)));
+  const r=t.getSettings().sampleRate;
+  $('iQ').textContent=r?(r/1000).toLocaleString('nb')+' kHz'+(r<=16000?' (telefonkvalitet)':''):'Ikke oppgitt';
+  return s;
+}
+const newCtx=()=>new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+
+async function start(){
+  if(busy||N)return;busy=true;$('go').disabled=true;
+  try{
+    ctx=newCtx();await ctx.resume();
+    stream=await openMic(S.ns);
+    const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
+    an.fftSize=2048;an.smoothingTimeConstant=.2;
+    N=chain(ctx,S);src.connect(N.in);N.out.connect(an);N.src=src;
+    const f=ctx.createGain();f.gain.value=0;f.gain.linearRampToValueAtTime(1,ctx.currentTime+.6);
+    N.out.connect(f).connect(ctx.destination);
+    const track=stream.getAudioTracks()[0];
+    track.onended=()=>{stop();say('Mikrofonen ble koblet fra. Trykk Start for å prøve igjen.',true)};
+    $('go').textContent='Stopp';$('go').setAttribute('aria-pressed',true);
+    BT.test(track.label)?say('Mikrofonen i hodetelefonene er i bruk. Velg mobilens mikrofon lenger ned.',true):say('Lytter.');
+    try{lock=await navigator.wakeLock?.request('screen')}catch{}
+    watch(an);
+  }catch(e){await stop();say(errText(e),true)}
+  busy=false;$('go').disabled=!$('ok').checked;
+}
+async function stop(){
+  cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});
+  const c=ctx;ctx=stream=N=null;try{await c?.close()}catch{}
+  try{await lock?.release()}catch{}lock=null;
+  $('go').textContent='Start';$('go').setAttribute('aria-pressed',false);$('go').style.setProperty('--l',0);$('iL').textContent='–';
+}
+
+/* Nivåring og vakt mot hyling: én smal, sterk tone som står stille */
+function isHowl(spec){let m=0,sum=0;for(let i=4;i<spec.length;i++){sum+=Math.max(spec[i],-120);if(spec[i]>spec[m]||m<4)m=i}
+  return spec[m]>-32&&spec[m]-sum/(spec.length-4)>50?m:-1}
+function watch(an){
+  const w=new Float32Array(an.fftSize),f=new Float32Array(an.frequencyBinCount);let bin=-9,since=0,nextInfo=0;
+  const tick=t=>{
+    if(!N)return;
+    an.getFloatTimeDomainData(w);let e=0;for(const x of w)e+=x*x;
+    const lv=20*Math.log10(Math.sqrt(e/w.length)+1e-6);
+    $('go').style.setProperty('--l',Math.min(1,Math.max(0,(lv+60)/50)).toFixed(2));
+    an.getFloatFrequencyData(f);const h=isHowl(f);
+    if(h<0||Math.abs(h-bin)>1){bin=h;since=t}
+    else if(t-since>700){since=t;
+      if(S.gain>0){S.gain=Math.max(0,S.gain-6);changed();say('Lyden begynte å hyle, så forsterkningen er skrudd ned. Flytt mobilen lenger fra hodetelefonene.',true)}
+      else{stop();say('Stoppet på grunn av hyling. Sjekk at lyden går til hodetelefonene og ikke høyttaleren.',true);return}}
+    if(t>nextInfo){nextInfo=t+1000;const l=(ctx.baseLatency||0)+(ctx.outputLatency||0);$('iL').textContent=l?Math.round(l*1000)+' ms (bare ut, ofte for lavt)':'Ikke oppgitt'}
+    raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+}
+$('ok').onchange=e=>{if(!N)$('go').disabled=!e.target.checked;if(!N)say(e.target.checked?'Klar. Trykk Start.':'Huk av over for å starte.')};
+$('go').disabled=true;
+$('go').onclick=()=>N?stop().then(()=>say('Stoppet.')):start();
+$('mic').onchange=async e=>{micId=e.target.value;if(N){await stop();start()}};
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&N){ctx.resume();try{lock=await navigator.wakeLock?.request('screen')}catch{}}});
+
+/* Forsinkelse: spill av en sveipetone, ta den opp og finn tidsforskjellen */
+const chirp=sr=>Float32Array.from({length:Math.round(sr*.06)},(_,i,n=Math.round(sr*.06))=>{const t=i/sr;return Math.sin(2*Math.PI*(700*t+(3500-700)/(2*.06)*t*t))*Math.sin(Math.PI*i/n)**2});
+function findLag(rec,ch,from,sr){
+  const L=Math.round(sr*.8);let best=0,at=0,sum=0,ce=0;for(const x of ch)ce+=x*x;
+  for(let l=0;l<L;l++){let s=0,e=0;for(let i=0;i<ch.length;i+=2){const r=rec[from+l+i]||0;s+=r*ch[i];e+=r*r}
+    const v=Math.abs(s)/Math.sqrt(e*ce/2+1e-9);sum+=v;if(v>best){best=v;at=l}}
+  return{ms:at/sr*1000,q:best,ratio:best/(sum/L)};
+}
+const verdict=ms=>ms<=35?'Lavt nok til at ekkoet neppe merkes.':ms<=100?'Merkbart ekko når du også hører stemmen direkte. Kan fungere på avstand.':'For tregt til samtale ansikt til ansikt. Kan fortsatt hjelpe når direkte lyd knapt høres.';
+$('meas').onclick=async()=>{
+  if(busy)return;if(N)await stop();
+  busy=true;$('meas').disabled=$('go').disabled=true;$('res').textContent='Måler …';$('resT').textContent='';
+  let c,s;
+  try{
+    c=newCtx();await c.resume();s=await openMic(false);
+    const sr=c.sampleRate,url=URL.createObjectURL(new Blob([`registerProcessor('rec',class extends AudioWorkletProcessor{process(i){const d=i[0][0];this.port.postMessage([currentFrame,d?d.slice():null]);return true}})`],{type:'text/javascript'}));
+    await c.audioWorklet.addModule(url);URL.revokeObjectURL(url);
+    const w=new AudioWorkletNode(c,'rec'),t0=Math.ceil((c.currentTime+.2)*sr),rec=new Float32Array(Math.round(sr*4.6));
+    w.port.onmessage=({data:[f,d]})=>{if(d&&f>=t0&&f-t0+d.length<=rec.length)rec.set(d,f-t0)};
+    c.createMediaStreamSource(s).connect(w);w.connect(c.destination);
+    const ch=chirp(sr),at=[1.2,2.3,3.4].map(x=>Math.round(x*sr)),buf=c.createBuffer(1,rec.length,sr),o=buf.getChannelData(0);
+    for(let i=0;i<o.length;i++)o[i]=(Math.random()-.5)*.002;     // holder Bluetooth våken
+    for(const a of at)for(let i=0;i<ch.length;i++)o[a+i]+=ch[i]*.4;
+    const b=c.createBufferSource();b.buffer=buf;b.connect(c.destination);b.start(t0/sr);
+    await new Promise(r=>setTimeout(r,5200));
+    const r=at.map(a=>findLag(rec,ch,a,sr)).filter(x=>x.q>.3&&x.ratio>4).map(x=>x.ms).sort((a,b)=>a-b),m=r[r.length>>1];
+    if(r.length<2||r.at(-1)-r[0]>25){$('res').textContent='Ikke målt';$('resT').textContent='Testlyden ble ikke fanget opp tydelig. Skru litt opp, hold puten tettere mot mikrofonen og prøv igjen.'}
+    else{$('res').textContent='ca. '+Math.round(m)+' ms';$('resT').textContent=verdict(m)+' Lydbehandlingen legger til noen få millisekunder.'}
+  }catch(e){$('res').textContent='Ikke målt';$('resT').textContent=errText(e)}
+  s?.getTracks().forEach(t=>t.stop());try{await c?.close()}catch{}
+  busy=false;$('meas').disabled=false;$('go').disabled=!$('ok').checked;
+};
+window.__t={chain,chirp,findLag,isHowl};
+}
+</script>
+</body>
+</html>
